@@ -80,6 +80,14 @@ const router = createBrowserRouter([
                 ),
             },
             {
+                path: 'safety/:id',
+                element: (
+                    <SuspenseWrapper>
+                        <PetDetailPage />
+                    </SuspenseWrapper>
+                ),
+            },
+            {
                 path: 'lost-found',
                 element: (
                     <SuspenseWrapper>

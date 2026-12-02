@@ -16,6 +16,14 @@ import {
 import { Button, Card } from '../components/common';
 import { ROUTES } from '../config/routes';
 
+const extractPetId = (decodedText) => {
+    if (!decodedText) return null;
+    const urlMatch = decodedText.trim().match(/\/(?:pets|safety)\/([a-zA-Z0-9]+)/);
+    if (urlMatch?.[1]) return urlMatch[1];
+    const rawIdMatch = decodedText.trim().match(/^([a-fA-F0-9]{24})$/);
+    return rawIdMatch?.[1] || null;
+};
+
 const ScannerPage = () => {
     const navigate = useNavigate();
 
@@ -25,10 +33,12 @@ const ScannerPage = () => {
     const [cameraError, setCameraError] = useState(null);
     const scannerRef = useRef(null);
     const qrFileInputRef = useRef(null);
+    const isHandlingRef = useRef(false);
 
     // Initialize/Stop QR Scanner
     useEffect(() => {
         if (cameraActive) {
+            isHandlingRef.current = false;
             const html5QrCode = new Html5Qrcode('qr-reader');
             scannerRef.current = html5QrCode;
 
@@ -59,6 +69,9 @@ const ScannerPage = () => {
     }, [cameraActive]);
 
     const handleQrSuccess = (decodedText) => {
+        if (isHandlingRef.current) return;
+        isHandlingRef.current = true;
+
         if (scannerRef.current && scannerRef.current.isScanning) {
             scannerRef.current.stop().catch(() => {});
             setCameraActive(false);
@@ -66,11 +79,11 @@ const ScannerPage = () => {
 
         setScanResult(decodedText);
 
-        // Check if it's a pet URL or ID
-        const petUrlMatch = decodedText.match(/\/pets\/([a-zA-Z0-9]+)/);
-        if (petUrlMatch && petUrlMatch[1]) {
+        // Check if it's a pet URL (/pets/:id, /safety/:id) or raw MongoDB ObjectId
+        const petId = extractPetId(decodedText);
+        if (petId) {
             setTimeout(() => {
-                navigate(`/pets/${petUrlMatch[1]}`);
+                navigate(`/pets/${petId}`);
             }, 1200);
         }
     };
@@ -79,6 +92,7 @@ const ScannerPage = () => {
         const file = e.target.files?.[0];
         if (!file) return;
 
+        isHandlingRef.current = false;
         setCameraError(null);
         const html5QrCode = new Html5Qrcode('qr-hidden-reader');
         html5QrCode
@@ -88,6 +102,9 @@ const ScannerPage = () => {
             })
             .catch(() => {
                 setCameraError('Could not detect a valid QR code in this image. Please try a clearer screenshot or photo.');
+            })
+            .finally(() => {
+                e.target.value = '';
             });
     };
 
@@ -175,11 +192,11 @@ const ScannerPage = () => {
                                     <div className="mt-4 flex gap-2">
                                         <Button
                                             onClick={() => {
-                                                const petMatch = scanResult.match(/\/pets\/([a-zA-Z0-9]+)/);
-                                                if (petMatch && petMatch[1]) {
-                                                    navigate(`/pets/${petMatch[1]}`);
+                                                const petId = extractPetId(scanResult);
+                                                if (petId) {
+                                                    navigate(`/pets/${petId}`);
                                                 } else {
-                                                    window.open(scanResult, '_blank');
+                                                    window.open(scanResult, '_blank', 'noopener,noreferrer');
                                                 }
                                             }}
                                             variant="success"
@@ -189,7 +206,11 @@ const ScannerPage = () => {
                                             Open Pet Passport <FiArrowRight className="w-4 h-4" />
                                         </Button>
                                         <Button
-                                            onClick={() => { setScanResult(null); setCameraActive(true); }}
+                                            onClick={() => {
+                                                isHandlingRef.current = false;
+                                                setScanResult(null);
+                                                setCameraActive(true);
+                                            }}
                                             variant="outline"
                                             size="sm"
                                             className="rounded-xl text-white border-white/30"
