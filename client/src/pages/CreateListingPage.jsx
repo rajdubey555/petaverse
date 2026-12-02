@@ -43,7 +43,6 @@ const listingTypeOptions = [
     { value: 'adoption', label: '🏠 Adoption' },
     { value: 'rehoming', label: '🤝 Rehoming' },
     { value: 'sale', label: '🏷️ For Sale' },
-    { value: 'lost', label: '🚨 Lost Pet Alert (Immediate SOS)' },
     { value: 'found', label: '🔍 Found Pet Report' },
 ];
 
